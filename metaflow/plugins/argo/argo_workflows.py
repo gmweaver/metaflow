@@ -5,6 +5,7 @@ import re
 import shlex
 import sys
 from collections import defaultdict
+from enum import Enum
 from hashlib import sha1
 from math import inf
 from typing import List
@@ -70,6 +71,12 @@ from .exit_hooks import ExitHookHack, HttpExitHook, ContainerHook
 from metaflow.util import resolve_identity
 
 
+class ConcurrencyPolicy(str, Enum):
+    ALLOW = "Allow"
+    FORBID = "Forbid"
+    REPLACE = "Replace"
+
+
 class ArgoWorkflowsException(MetaflowException):
     headline = "Argo Workflows error"
 
@@ -121,6 +128,7 @@ class ArgoWorkflows(object):
         incident_io_metadata: List[str] = None,
         enable_heartbeat_daemon=True,
         enable_error_msg_capture=False,
+        concurrency_policy: ConcurrencyPolicy | None = None,
     ):
         # Some high-level notes -
         #
@@ -177,6 +185,7 @@ class ArgoWorkflows(object):
         )
         self.enable_heartbeat_daemon = enable_heartbeat_daemon
         self.enable_error_msg_capture = enable_error_msg_capture
+        self.concurrency_policy = concurrency_policy
         self.parameters = self._process_parameters()
         self.config_parameters = self._process_config_parameters()
         self.triggers, self.trigger_options = self._process_triggers()
@@ -441,7 +450,7 @@ class ArgoWorkflows(object):
         try:
             argo_client = ArgoClient(namespace=KUBERNETES_NAMESPACE)
             argo_client.schedule_workflow_template(
-                self.name, self._schedule, self._timezone
+                self.name, self._schedule, self._timezone, self.concurrency_policy
             )
             # Register sensor.
             # Metaflow will overwrite any existing sensor.

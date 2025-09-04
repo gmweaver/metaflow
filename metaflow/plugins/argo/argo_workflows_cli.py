@@ -22,6 +22,8 @@ from metaflow.metaflow_config import (
 )
 from metaflow.package import MetaflowPackage
 
+from metaflow.plugins.argo.argo_workflows import ConcurrencyPolicy
+
 # TODO: Move production_token to utils
 from metaflow.plugins.aws.step_functions.production_token import (
     load_token,
@@ -250,6 +252,7 @@ def create(
     enable_heartbeat_daemon=True,
     deployer_attribute_file=None,
     enable_error_msg_capture=False,
+    concurrency_policy=None,
 ):
     # check if we are supposed to block deploying the flow due to name length constraints.
     if obj._exception_on_create is not None:
@@ -312,6 +315,7 @@ def create(
         incident_io_metadata,
         enable_heartbeat_daemon,
         enable_error_msg_capture,
+        ConcurrencyPolicy(concurrency_policy) if concurrency_policy else None,
     )
 
     if only_json:
@@ -658,6 +662,7 @@ def make_flow(
     incident_io_metadata,
     enable_heartbeat_daemon,
     enable_error_msg_capture,
+    concurrency_policy,
 ):
     # TODO: Make this check less specific to Amazon S3 as we introduce
     #       support for more cloud object stores.
@@ -750,6 +755,7 @@ def make_flow(
         incident_io_metadata=incident_io_metadata,
         enable_heartbeat_daemon=enable_heartbeat_daemon,
         enable_error_msg_capture=enable_error_msg_capture,
+        concurrency_policy=concurrency_policy,
     )
 
 

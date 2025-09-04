@@ -2,6 +2,7 @@ import json
 
 from metaflow.metaflow_config import ARGO_EVENTS_SENSOR_NAMESPACE
 from metaflow.exception import MetaflowException
+from metaflow.plugins.argo.argo_workflows import ConcurrencyPolicy
 from metaflow.plugins.kubernetes.kubernetes_client import KubernetesClient
 
 
@@ -310,7 +311,13 @@ class ArgoClient(object):
                 json.loads(e.body)["message"] if e.body is not None else e.reason
             )
 
-    def schedule_workflow_template(self, name, schedule=None, timezone=None):
+    def schedule_workflow_template(
+        self,
+        name,
+        schedule=None,
+        timezone=None,
+        concurrency_policy: ConcurrencyPolicy | None = None,
+    ):
         # Unfortunately, Kubernetes client does not handle optimistic
         # concurrency control by itself unlike kubectl
         client = self._client.get()
@@ -327,6 +334,8 @@ class ArgoClient(object):
                 "workflowSpec": {"workflowTemplateRef": {"name": name}},
             },
         }
+        if concurrency_policy is not None:
+            body["spec"]["concurrencyPolicy"] = concurrency_policy.value
         try:
             body["metadata"][
                 "resourceVersion"
